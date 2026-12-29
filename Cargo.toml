@@ -5,6 +5,7 @@ edition = "2024"
 description = "Local-first, deterministic privacy redactor for logs and support bundles"
 license = "MIT"
 repository = "https://github.com/OldRot/log-scrub"
+homepage = "https://oldrot.github.io/log-scrub/"
 publish = false
 
 [dependencies]
