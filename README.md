@@ -19,7 +19,7 @@ Prebuilt binaries are attached to each [GitHub Release](https://github.com/OldRo
 
 - `log-scrub-linux-x64.zip`
 - `log-scrub-windows-x64.zip`
-- `log-scrub-macos-x64.zip` (when published)
+- `log-scrub-macos-x64.zip`
 
 Download the archive for your platform, extract, and put `log-scrub` on your `PATH`.
 
