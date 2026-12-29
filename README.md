@@ -81,4 +81,4 @@ JSON report includes files scanned, files changed, lines changed, and counts by 
 
 ## License
 
-MIT OR Apache-2.0
+MIT
