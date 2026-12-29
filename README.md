@@ -71,6 +71,17 @@ Caveat: pseudonyms are pseudonymous, not anonymized. Low-entropy inputs (e.g. ph
 
 JSON report includes files scanned, files changed, lines changed, and counts by category (plus per-file breakdown).
 
+## Evaluation
+
+A reproducible labeled evaluation harness lives under `eval/`:
+
+```sh
+python eval/gen_corpus.py   # regenerate the 94-case synthetic corpus (deterministic)
+python eval/run_eval.py     # runs target/release/log-scrub.exe; reports TP/HN exact-match and FP lines
+```
+
+Requires Python 3 and a release build. Results and methodology: `docs/DEGERLENDIRME.md`. The current suite scores 54/54 true positives and 40/40 hard negatives with 0 false-positive lines; the corpus is synthetic and not a guarantee on real-world logs.
+
 ## Limitations
 
 - Heuristic detectors; false positives/negatives possible. Not a substitute for a full DLP review.
