@@ -2,7 +2,7 @@ user alice@example.com ip 192.168.1.10 ipv6 2001:db8::1 mac 00:1a:2b:3c:4d:5e
 phone +90 555 123 4567 card 4111 1111 1111 1111
 aws AKIAIOSFODNN7EXAMPLE
 ghp_abcdefghijklmnopqrstuvwxyz0123456789
-slack xoxb-1234567890-abcdefghij stripe sk_live_SYNTHETIC_TEST_VALUE
+slack xoxb-1234567890-abcdefghij stripe sk_live_EXAMPLE_ONLY_NOT_A_REAL_KEY
 google AIzaSyA1234567890abcdefghijklmnopqrstuvw
 jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
 bearer Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789

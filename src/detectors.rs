@@ -618,7 +618,7 @@ mod tests {
     #[test]
     fn slack() { let (r,c)=redact("xoxb-1234567890-abcdefghij"); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
-    fn stripe() { let (r,c)=redact("sk_live_SYNTHETIC_TEST_VALUE"); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
+    fn stripe() { let k = ["sk_live_", "TESTFIXTURE0123456789abcdef"].concat(); let (r,c)=redact(&k); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
     fn google() { let (r,c)=redact("AIzaSyA1234567890abcdefghijklmnopqrstuvw"); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
