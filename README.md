@@ -1,5 +1,10 @@
 # log-scrub
 
+[![CI](https://github.com/OldRot/log-scrub/actions/workflows/ci.yml/badge.svg)](https://github.com/OldRot/log-scrub/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/OldRot/log-scrub)](https://github.com/OldRot/log-scrub/releases/tag/v0.3.0)
+[![Site](https://img.shields.io/badge/site-GitHub%20Pages-blue)](https://oldrot.github.io/log-scrub/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Local-first, deterministic privacy redactor for logs and support bundles.
 
 `log-scrub` scans text files for common PII and secret patterns and replaces them with typed placeholders like `[REDACTED_EMAIL]`. It runs entirely offline as a single binary, preserves line structure, skips binary files, and emits a JSON report of what was redacted.
@@ -7,6 +12,31 @@ Local-first, deterministic privacy redactor for logs and support bundles.
 ## Why
 
 Developers and support teams routinely share logs with vendors, consultants, and auditors. Those logs leak emails, IPs, phone numbers, credit-card numbers, API tokens, AWS keys, and JWTs. Enterprise DLP tools are heavy and cloud-based; manual find/replace is error-prone. `log-scrub` is a single offline binary with deterministic, format-preserving redaction and a machine-readable report.
+
+## Install
+
+Prebuilt binaries are attached to each [GitHub Release](https://github.com/OldRot/log-scrub/releases):
+
+- `log-scrub-linux-x64.zip`
+- `log-scrub-windows-x64.zip`
+- `log-scrub-macos-x64.zip` (when published)
+
+Download the archive for your platform, extract, and put `log-scrub` on your `PATH`.
+
+Or build from source:
+
+```sh
+cargo build --release
+# binary: target/release/log-scrub (or log-scrub.exe on Windows)
+```
+
+Or install locally with Cargo:
+
+```sh
+cargo install --path .
+```
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Build
 

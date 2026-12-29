@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Documentation & site links: GitHub Pages site, release download links, footer navigation.
+- GitHub community files (issue/PR templates, SECURITY, CONTRIBUTING) and Dependabot config.
+- GitHub Pages workflow verification.
+
 ## 0.3.0
 
 - Added reproducible labeled evaluation harness under `eval/` (generator + runner).

@@ -34,8 +34,8 @@
         <h1>Redact PII and secrets from logs <span class="mark">before</span> you share them.</h1>
         <p class="sub">log-scrub scans logs and support bundles for emails, IPs, cards, tokens, AWS keys, JWTs and more, replacing them with typed placeholders like <code>[REDACTED_EMAIL]</code>. Deterministic, format-preserving, with a machine-readable report. No cloud, no runtime, no data egress.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#usage">See usage</a>
-          <a class="btn btn-ghost" href="#compare">Compare</a>
+          <a class="btn btn-primary" href="https://github.com/OldRot/log-scrub/releases/latest">Download release</a>
+          <a class="btn btn-ghost" href="https://github.com/OldRot/log-scrub">View on GitHub</a>
         </div>
         <div class="cmdbox">
           <code id="install-cmd">cargo build --release</code>
@@ -252,7 +252,7 @@ log-scrub app.log --pseudonymize --salt team-42 --output app.pseudo.log</div>
           <span class="tag">Available now</span>
           <h3>OSS core</h3>
           <div class="price">Free</div>
-          <small>MIT OR Apache-2.0</small>
+          <small>MIT</small>
           <ul>
             <li>CLI + all detectors</li>
             <li>Redact and pseudonymize modes</li>
@@ -294,7 +294,7 @@ log-scrub app.log --pseudonymize --salt team-42 --output app.pseudo.log</div>
         <details><summary>How well does detection perform?</summary><p>Measured on our 94-case synthetic labeled suite: 54/54 true-positive entities redacted exactly, 40/40 hard negatives left untouched, 0 false-positive lines. The corpus is synthetic and not a guarantee on real-world logs. See docs/DEGERLENDIRME.md.</p></details>
         <details><summary>Does it handle .zip or .tar bundles?</summary><p>Not in the current MVP. Binary files are skipped. Archive handling is a planned Pro feature.</p></details>
         <details><summary>Are pseudonyms safe to share?</summary><p>Pseudonyms are pseudonymous, not anonymized. Low-entropy inputs such as phone numbers can be re-identified by brute force. Review before sharing.</p></details>
-        <details><summary>What platforms?</summary><p>Rust builds on Linux, macOS and Windows. Prebuilt binaries via GitHub Releases are planned; build with cargo build --release today.</p></details>
+        <details><summary>What platforms?</summary><p>Rust builds on Linux, macOS and Windows. Prebuilt binaries (linux-x64, windows-x64, macos-x64) are attached to each <a href="https://github.com/OldRot/log-scrub/releases">GitHub Release</a>; or build with <code>cargo build --release</code>.</p></details>
       </div>
     </div>
   </section>
@@ -318,7 +318,12 @@ log-scrub app.log --pseudonymize --salt team-42 --output app.pseudo.log</div>
 <footer>
   <div class="container footer-grid">
     <div>log-scrub v0.3.0 - local-first privacy redactor for logs and support bundles. MIT.</div>
-    <div><a href="#top">Back to top</a></div>
+    <div>
+      <a href="https://github.com/OldRot/log-scrub">GitHub</a> ·
+      <a href="https://github.com/OldRot/log-scrub/releases">Releases</a> ·
+      <a href="https://github.com/OldRot/log-scrub/blob/main/CHANGELOG.md">Changelog</a> ·
+      <a href="#top">Back to top</a>
+    </div>
   </div>
 </footer>
 
