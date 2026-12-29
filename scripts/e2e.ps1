@@ -2,11 +2,13 @@ $ErrorActionPreference = "Stop"
 $bin = ".\target\release\log-scrub.exe"
 $tmp = Join-Path $env:TEMP "log-scrub-e2e"
 if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+# Assemble the synthetic fixture at runtime (keeps the repo free of live-looking tokens).
+$ghp = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 @"
 user alice@example.com ip 10.0.0.1 phone +1 212 555 0100
 card 4111 1111 1111 1111
-token ghp_SYNTHETIC_FIXTURE
+token $ghp
 "@ | Set-Content (Join-Path $tmp "a.log")
 
 & $bin (Join-Path $tmp "a.log") --json | Out-Null

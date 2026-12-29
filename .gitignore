@@ -2,3 +2,5 @@
 *.log-scrub.bak
 # Generated evaluation corpus (regenerate with: python eval/gen_corpus.py)
 eval/corpus.jsonl
+# Generated synthetic sample log (regenerate with: python examples/make_sample.py)
+examples/sample.log

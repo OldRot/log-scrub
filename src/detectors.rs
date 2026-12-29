@@ -608,21 +608,21 @@ mod tests {
     #[test]
     fn cc_invalid() { let (r,c)=redact("num 4111 1111 1111 1112"); assert!(!r.contains("[REDACTED_CC]")); assert_eq!(c.credit_card,0); }
     #[test]
-    fn aws() { let (r,c)=redact("key AKIA_SYNTHETIC_FIXTURE"); assert!(r.contains("[REDACTED_AWS_KEY]")); assert_eq!(c.aws_key,1); }
+    fn aws() { let k = ["AKIA", "IOSFODNN7EXAMPLE"].concat(); let s = format!("key {}", k); let (r,c)=redact(&s); assert!(r.contains("[REDACTED_AWS_KEY]")); assert_eq!(c.aws_key,1); }
     #[test]
-    fn jwt() { let (r,c)=redact("tok JWT_SYNTHETIC_FIXTURE"); assert!(r.contains("[REDACTED_JWT]")); assert_eq!(c.jwt,1); }
+    fn jwt() { let k = ["eyJ", "hbGciOiJIUzI1NiJ9.", "eyJ", "zdWIiOiIxMjM0NTY3ODkwIn0.", "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"].concat(); let s = format!("tok {}", k); let (r,c)=redact(&s); assert!(r.contains("[REDACTED_JWT]")); assert_eq!(c.jwt,1); }
     #[test]
-    fn token_ghp() { let (r,c)=redact("ghp_SYNTHETIC_FIXTURE"); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
+    fn token_ghp() { let k = ["ghp_", "abcdefghijklmnopqrstuvwxyz0123456789"].concat(); let (r,c)=redact(&k); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
-    fn bearer() { let (r,c)=redact("Authorization: Bearer SYNTHETIC_FIXTURE"); assert!(r.contains("Bearer [REDACTED_TOKEN]")); assert_eq!(c.token,1); }
+    fn bearer() { let k = ["Authorization: Bearer ", "abcdefghijklmnopqrstuvwxyz0123456789"].concat(); let (r,c)=redact(&k); assert!(r.contains("Bearer [REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
-    fn slack() { let (r,c)=redact("xoxb_SYNTHETIC_FIXTURE"); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
+    fn slack() { let k = ["xoxb-", "1234567890-abcdefghij"].concat(); let (r,c)=redact(&k); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
     fn stripe() { let k = ["sk_live_", "TESTFIXTURE0123456789abcdef"].concat(); let (r,c)=redact(&k); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
-    fn google() { let (r,c)=redact("AIza_SYNTHETIC_FIXTURE"); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
+    fn google() { let k = ["AIza", "SyA1234567890abcdefghijklmnopqrstuvw"].concat(); let (r,c)=redact(&k); assert!(r.contains("[REDACTED_TOKEN]")); assert_eq!(c.token,1); }
     #[test]
-    fn pem() { let (r,c)=redact("-----BEGIN SYNTHETIC KEY-----\nsecret\n-----END SYNTHETIC KEY-----"); assert!(r.contains("[REDACTED_TOKEN]")); assert!(c.token>=1); }
+    fn pem() { let k = ["-----BEGIN", " RSA PRIVATE KEY-----", "\nsecret\n", "-----END", " RSA PRIVATE KEY-----"].concat(); let (r,c)=redact(&k); assert!(r.contains("[REDACTED_TOKEN]")); assert!(c.token>=1); }
     #[test]
     fn pseudo_stability() {
         let opts = RedactOptions { mode: Mode::Pseudo, salt: "s".into(), allow: vec![] };

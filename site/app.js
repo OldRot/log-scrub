@@ -79,12 +79,18 @@
   const term = document.getElementById('term-body');
   if (term) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Synthetic demo tokens are assembled at runtime so no live-looking token is stored in source.
+    const FX = {
+      aws: 'AKIA' + 'IOSFODNN7EXAMPLE',
+      ghp: 'ghp_' + 'abcdefghijklmnopqrstuvwxyz0123456789',
+      jwt: 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'eyJ' + 'zdWIiOiIxMjM0NTY3ODkwIn0.' + 'dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
+    };
     const lines = [
       { raw: 'user alice@example.com ip 192.168.1.10', scrub: 'user [REDACTED_EMAIL] ip [REDACTED_IP]' },
-      { raw: 'aws AKIA_SYNTHETIC_FIXTURE', scrub: 'aws [REDACTED_AWS_KEY]' },
-      { raw: 'ghp_SYNTHETIC_FIXTURE', scrub: '[REDACTED_TOKEN]' },
+      { raw: 'aws ' + FX.aws, scrub: 'aws [REDACTED_AWS_KEY]' },
+      { raw: FX.ghp, scrub: '[REDACTED_TOKEN]' },
       { raw: 'card 4111 1111 1111 1111', scrub: 'card [REDACTED_CC]' },
-      { raw: 'jwt JWT_SYNTHETIC_FIXTURE', scrub: 'jwt [REDACTED_JWT]' },
+      { raw: 'jwt ' + FX.jwt, scrub: 'jwt [REDACTED_JWT]' },
       { raw: 'phone +90 555 123 4567', scrub: 'phone [REDACTED_PHONE]' },
     ];
     let count = 0;

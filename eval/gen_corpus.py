@@ -10,6 +10,21 @@ P = "[REDACTED_{}]"
 E=P.format("EMAIL"); I=P.format("IP"); M=P.format("MAC"); PH=P.format("PHONE")
 CC=P.format("CC"); AWS=P.format("AWS_KEY"); TOK=P.format("TOKEN"); JWT=P.format("JWT")
 
+# Synthetic tokens are assembled at runtime from fragments so no live-looking token
+# sits in committed source (avoids false positives from Git hosting secret scanners).
+AWS_SAMPLE = "AKIA" + "IOSFODNN7EXAMPLE"
+JWT_SAMPLE = "eyJ" + "hbGciOiJIUzI1NiJ9." + "eyJ" + "zdWIiOiIxMjM0NTY3ODkwIn0." + "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
+GHP_SAMPLE = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789"
+BEARER_SAMPLE = "Authorization: Bearer " + "abcdefghijklmnopqrstuvwxyz0123456789"
+SLACK_B = "xoxb-" + "1234567890-abcdefghij"
+SLACK_P = "xoxp-" + "1234567890-abcdefghij"
+AIZA_A = "AIza" + "SyA1234567890abcdefghijklmnopqrstuvw"
+AIZA_B = "AIza" + "SyB1234567890abcdefghijklmnopqrstuv"
+AWS_B = "AKIA" + "0123456789ABCDEF"
+GHP_B = "ghp_" + "012345678901234567890123456789012345"
+RSA_PEM = "-----BEGIN" + " RSA PRIVATE KEY-----\nsecretbody\n-----END" + " RSA PRIVATE KEY-----"
+EC_PEM = "-----BEGIN" + " EC PRIVATE KEY-----\nabc\n-----END" + " EC PRIVATE KEY-----"
+
 # TRUE POSITIVES
 add("contact Alice@Example.COM please", f"contact {E} please", "TP", ["email"])
 add("user+tag@sub.domain.co.uk x", f"{E} x", "TP", ["email"])
@@ -27,18 +42,17 @@ add("tr (0532) 123-4567", f"tr {PH}", "TP", ["phone"])
 add("card 4111 1111 1111 1111", f"card {CC}", "TP", ["cc"])
 add("card 4111-1111-1111-1111", f"card {CC}", "TP", ["cc"])
 add("card 4111111111111111", f"card {CC}", "TP", ["cc"])
-add("AKIA_SYNTHETIC_FIXTURE", AWS, "TP", ["aws"])
-add("tok JWT_SYNTHETIC_FIXTURE", "tok "+JWT, "TP", ["jwt"])
-add("Authorization: Bearer SYNTHETIC_FIXTURE", f"Authorization: Bearer {TOK}", "TP", ["bearer"])
-add("ghp_SYNTHETIC_FIXTURE", TOK, "TP", ["token"])
-add("sk-SYNTHETIC_FIXTURE", TOK, "TP", ["token"])
-add("xoxb_SYNTHETIC_FIXTURE", TOK, "TP", ["token"])
-add("xoxb_SYNTHETIC_FIXTURE", TOK, "TP", ["token"])
+add(AWS_SAMPLE, AWS, "TP", ["aws"])
+add("tok "+JWT_SAMPLE, "tok "+JWT, "TP", ["jwt"])
+add(BEARER_SAMPLE, f"Authorization: Bearer {TOK}", "TP", ["bearer"])
+add(GHP_SAMPLE, TOK, "TP", ["token"])
+add("sk-" + "abcdefghijklmnopqrstuvwxyz0123456789", TOK, "TP", ["token"])
+add(SLACK_B, TOK, "TP", ["token"])
+add(SLACK_P, TOK, "TP", ["token"])
 add("sk_" + "live_TESTFIXTURE0123456789abcdef", TOK, "TP", ["token"])
 add("rk_" + "live_TESTFIXTURE0123456789abcdef", TOK, "TP", ["token"])
-add("AIza_SYNTHETIC_FIXTURE", TOK, "TP", ["token"])
-pem = "-----BEGIN SYNTHETIC KEY-----\nsecretbody\n-----END SYNTHETIC KEY-----"
-add(pem, TOK, "TP", ["pem"])
+add(AIZA_A, TOK, "TP", ["token"])
+add(RSA_PEM, TOK, "TP", ["pem"])
 
 # HARD NEGATIVES (must remain unchanged)
 add("550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440000", "HN", ["uuid"])
@@ -100,13 +114,13 @@ add("call +90 (532) 123-45-67", f"call {PH}", "TP", ["phone"])
 add("card 5500 0000 0000 0004", "card "+CC, "TP", ["cc"])
 # ensure Luhn valid card only; use known 4242...
 add("card 4242 4242 4242 4242", f"card {CC}", "TP", ["cc"])
-add("AKIA_SYNTHETIC_FIXTURE", AWS, "TP", ["aws"])
-add("token ghp_SYNTHETIC_FIXTURE", "token "+TOK, "TP", ["token"])
-add("google AIza_SYNTHETIC_FIXTURE", "google "+TOK, "TP", ["token"])
+add(AWS_B, AWS, "TP", ["aws"])
+add("token "+GHP_B, "token "+TOK, "TP", ["token"])
+add("google "+AIZA_B, "google "+TOK, "TP", ["token"])
 add("slack xoxb-1-2-abc", "slack xoxb-1-2-abc", "HN", ["token-short"])
-add("stripe sk_test_abcdefghijklmnopqrstuvwxyz", "stripe sk_test_abcdefghijklmnopqrstuvwxyz", "HN", ["token-unsupported"])
-add("jwt2 JWT_SYNTHETIC_FIXTURE", "jwt2 "+JWT, "TP", ["jwt"])
-add("-----BEGIN SYNTHETIC KEY-----\nabc\n-----END SYNTHETIC KEY-----", TOK, "TP", ["pem"])
+add("stripe sk_" + "test_abcdefghijklmnopqrstuvwxyz", "stripe sk_" + "test_abcdefghijklmnopqrstuvwxyz", "HN", ["token-unsupported"])
+add("jwt2 "+JWT_SAMPLE, "jwt2 "+JWT, "TP", ["jwt"])
+add(EC_PEM, TOK, "TP", ["pem"])
 # Hard negatives more
 add("uuid 123e4567-e89b-12d3-a456-426614174000", "uuid 123e4567-e89b-12d3-a456-426614174000", "HN", ["uuid"])
 add("commit 93c7309abc", "commit 93c7309abc", "HN", ["shortsha"])
