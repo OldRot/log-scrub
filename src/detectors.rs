@@ -92,7 +92,7 @@ impl Redactor {
                     let end_abs = byte_off[ci] + end_rel_bytes;
                     // find char index for end_abs
                     // find end of that line
-                    let line_end = s[end_abs..].find('\n').map(|x| end_abs + x + 1).unwrap_or(n);
+                    let line_end = s[end_abs..].find('\n').map(|x| end_abs + x).unwrap_or(n);
                     // find char index corresponding
                     // convert byte pos to char index
                     let end_char_idx = s[..line_end].chars().count();
@@ -276,7 +276,7 @@ impl Redactor {
                     while pos < n && chars[pos] == ' ' { pos += 1; }
                     let tok_start = pos;
                     while pos < n && is_tc(chars[pos]) { pos += 1; }
-                    if pos > tok_start {
+                    if pos > tok_start && pos - tok_start >= 20 {
                         let cand = &s[byte_off[tok_start]..byte_off[pos]];
                         if !self.allowed(cand) {
                             out.push_str(&s[byte_off[last]..byte_off[start]]);
@@ -299,7 +299,9 @@ impl Redactor {
                     let next_ok = pos>=n || !is_tc(chars[pos]);
                     if prev_ok && next_ok {
                         let cand = &s[byte_off[start]..byte_off[pos]];
-                        if !self.allowed(cand) {
+                        let all_lower_hex = cand.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()) && cand.chars().any(|c| c.is_ascii_digit());
+                        let git_sha = all_lower_hex && (cand.len()==40 || cand.len()==64);
+                        if !git_sha && !self.allowed(cand) {
                             out.push_str(&s[byte_off[last]..byte_off[start]]);
                             let t = self.placeholder("TOKEN", cand);
                             out.push_str(&t);
@@ -366,12 +368,12 @@ impl Redactor {
                 let mut left = i;
                 while left > 0 {
                     let c = chars[left-1];
-                    if c.is_ascii_alphanumeric() || "._%+-".contains(c) { left-=1; } else { break; }
+                    if c.is_alphanumeric() || "._%+-".contains(c) { left-=1; } else { break; }
                 }
                 let mut right = i+1;
                 while right < n {
                     let c = chars[right];
-                    if c.is_ascii_alphanumeric() || c=='.' || c=='-' { right+=1; } else { break; }
+                    if c.is_alphanumeric() || c=='.' || c=='-' { right+=1; } else { break; }
                 }
                 let domain: String = chars[i+1..right].iter().collect();
                 let local: String = chars[left..i].iter().collect();
@@ -536,7 +538,18 @@ impl Redactor {
                     if prev_ok && next_ok {
                         let cand: String = chars[start..pos].iter().collect();
                         let norm: String = cand.chars().filter(|c| c.is_ascii_digit()).collect();
-                        if !self.allowed(&cand) && !self.allowed(&norm) {
+                        let groups: Vec<&str> = cand.split(|c: char| c==' ' || c=='-').filter(|g| !g.is_empty()).collect();
+                        let card_like = groups.len()==4 && groups.iter().all(|g| g.len()==4 && g.chars().all(|c| c.is_ascii_digit()));
+                        let date_like = groups.len()==3 && groups[0].len()==4 && groups[1].len()==2 && groups[2].len()==2
+                            && groups[1].chars().all(|c| c.is_ascii_digit()) && groups[2].chars().all(|c| c.is_ascii_digit())
+                            && groups[1].parse::<u8>().map(|m| m>=1 && m<=12).unwrap_or(false)
+                            && groups[2].parse::<u8>().map(|d| d>=1 && d<=31).unwrap_or(false);
+                        let uuid_adjacent = start>0 && chars[start-1].is_ascii_alphanumeric();
+                        let uuid_hyphen_start = start>=2 && chars[start-1]=='-' && chars[start-2].is_ascii_hexdigit();
+                        let uuid_hyphen_end = pos+1<n && chars[pos]=='-' && chars[pos+1].is_ascii_hexdigit();
+                        let ident_adjacent_end = pos < n && chars[pos].is_ascii_digit();
+                        let time_adjacent = pos < n && chars[pos]=='T' && pos+1<n && chars[pos+1].is_ascii_digit();
+                        if !card_like && !date_like && !uuid_adjacent && !uuid_hyphen_start && !uuid_hyphen_end && !ident_adjacent_end && !time_adjacent && !self.allowed(&cand) && !self.allowed(&norm) {
                             out.push_str(&s[byte_off[last]..byte_off[start]]);
                             let tok = self.placeholder("PHONE", &norm);
                             out.push_str(&tok);

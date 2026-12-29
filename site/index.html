@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>log-scrub — local-first log PII redactor</title>
+<meta name="description" content="log-scrub is a single offline Rust binary that deterministically redacts PII and secrets from logs and support bundles, with a machine-readable report.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top">log<span>-</span>scrub</a>
+    <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <div class="nav-links">
+      <a href="#problem">Why</a>
+      <a href="#features">Features</a>
+      <a href="#detectors">Detectors</a>
+      <a href="#pseudo">Pseudonymize</a>
+      <a href="#usage">Usage</a>
+      <a href="#compare">Compare</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">Local-first · Rust · single binary · offline</div>
+        <h1>Redact PII and secrets from logs <span class="mark">before</span> you share them.</h1>
+        <p class="sub">log-scrub scans logs and support bundles for emails, IPs, cards, tokens, AWS keys, JWTs and more, replacing them with typed placeholders like <code>[REDACTED_EMAIL]</code>. Deterministic, format-preserving, with a machine-readable report. No cloud, no runtime, no data egress.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#usage">See usage</a>
+          <a class="btn btn-ghost" href="#compare">Compare</a>
+        </div>
+        <div class="cmdbox">
+          <code id="install-cmd">cargo build --release</code>
+          <button class="copybtn" data-copy="#install-cmd">Copy</button>
+        </div>
+        <p class="detector-note">Builds a single static binary: <code>target/release/log-scrub</code>. Stdlib only, no external crates.</p>
+      </div>
+      <div class="terminal">
+        <div class="term-bar"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+        <div class="term-body" id="term-body" aria-live="polite"></div>
+        <div class="term-status"><span>live scrub demo</span><span><strong id="term-count">0 redacted</strong></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problem -->
+  <section id="problem" class="problem">
+    <div class="container">
+      <div class="eyebrow-sm">The problem</div>
+      <h2 class="section-title">Logs leave the building. PII and secrets leave with them.</h2>
+      <p class="section-sub">Support tickets, vendor escalations, crash dumps and AI-assisted debugging all start with pasting a log somewhere. The redaction step is usually skipped or done by hand.</p>
+      <div class="problem-grid">
+        <div class="card reveal">
+          <div class="num">01</div>
+          <h3>Shared with vendors</h3>
+          <p>Escalation bundles routinely include customer emails, IPs, phone numbers and card fragments. Once sent, you cannot un-send them.</p>
+        </div>
+        <div class="card reveal">
+          <div class="num">02</div>
+          <h3>Shared with AI tools</h3>
+          <p>Pasting logs into chat assistants sends secrets to a third party. Tokens and keys in those logs are long-lived and high-value.</p>
+        </div>
+        <div class="card reveal">
+          <div class="num">03</div>
+          <h3>Cloud DLP is heavy</h3>
+          <p>Enterprise DLP is SaaS, API-billed and data leaves the machine. Regulated teams cannot use it without compliance review.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="container">
+      <div class="eyebrow-sm">What it does</div>
+      <h2 class="section-title">Deterministic redaction with an audit trail.</h2>
+      <p class="section-sub">One binary, predictable output, machine-readable report. Drop into CI, pre-commit or a support workflow.</p>
+      <div class="features-grid">
+        <div class="feature reveal"><h4>Single static binary</h4><p>Rust, stdlib only. No Python, no runtime, no containers. One file to ship.</p></div>
+        <div class="feature reveal"><h4>Fully offline</h4><p>Nothing leaves the machine. No API calls, no telemetry, no account.</p></div>
+        <div class="feature reveal"><h4>Typed placeholders</h4><p><code>[REDACTED_EMAIL]</code>, <code>[REDACTED_IP]</code> … so redacted logs stay readable and greppable.</p></div>
+        <div class="feature reveal"><h4>Format-preserving</h4><p>Line structure, spacing and log layout are preserved. Only the sensitive span is replaced.</p></div>
+        <div class="feature reveal"><h4>Skip binary files</h4><p>Binary and unreadable files are detected and skipped rather than corrupted.</p></div>
+        <div class="feature reveal"><h4>JSON report</h4><p>Files scanned/changed, lines changed, counts by category, per-file breakdown.</p></div>
+        <div class="feature reveal"><h4>In-place with .bak</h4><p><code>--in-place</code> writes a <code>.bak</code> backup before overwriting.</p></div>
+        <div class="feature reveal"><h4>Allowlists</h4><p><code>--allow</code> keeps trusted literals or domain suffixes unredacted.</p></div>
+        <div class="feature reveal"><h4>Exclude globs</h4><p><code>--exclude</code> skips files matching a glob pattern.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detectors -->
+  <section id="detectors" style="background: var(--paper-2); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);">
+    <div class="container">
+      <div class="eyebrow-sm">Coverage</div>
+      <h2 class="section-title">Detectors included.</h2>
+      <p class="section-sub">Pattern-based, heuristic. Good coverage of common leaks; see limitations below.</p>
+      <div class="chips">
+        <span class="chip"><strong>Email</strong></span>
+        <span class="chip"><strong>IPv4</strong></span>
+        <span class="chip"><strong>IPv6</strong> (incl. compressed)</span>
+        <span class="chip"><strong>MAC</strong> addresses</span>
+        <span class="chip"><strong>Phone</strong> (loose)</span>
+        <span class="chip"><strong>Credit cards</strong> (Luhn-validated)</span>
+        <span class="chip"><strong>AWS</strong> access keys (AKIA…)</span>
+        <span class="chip"><strong>JWT</strong></span>
+        <span class="chip"><strong>Slack</strong> tokens</span>
+        <span class="chip"><strong>Stripe</strong> keys</span>
+        <span class="chip"><strong>Google</strong> API keys (AIza…)</span>
+        <span class="chip"><strong>GitHub</strong> tokens (ghp_, github_pat_)</span>
+        <span class="chip"><strong>PEM</strong> private key blocks</span>
+        <span class="chip"><strong>Bearer</strong> headers</span>
+        <span class="chip"><strong>Token-like</strong> secrets (sk-, sk_live_, rk_, pk_, xoxb-, xoxp-, long runs)</span>
+      </div>
+      <p class="detector-note">Replacements use typed placeholders by default: <code>[REDACTED_EMAIL]</code>, <code>[REDACTED_IP]</code>, <code>[REDACTED_MAC]</code>, <code>[REDACTED_PHONE]</code>, <code>[REDACTED_CC]</code>, <code>[REDACTED_AWS_KEY]</code>, <code>[REDACTED_TOKEN]</code>, <code>[REDACTED_JWT]</code>.</p>
+    </div>
+  </section>
+
+  <!-- Pseudonymize -->
+  <section id="pseudo">
+    <div class="container">
+      <div class="eyebrow-sm">Correlatable debugging</div>
+      <h2 class="section-title">Pseudonymize, don't just delete.</h2>
+      <p class="section-sub">With <code>--pseudonymize</code> (or <code>--mode pseudo</code>), each entity becomes a stable salted token such as <code>EMAIL_a1b2c3d4</code>. The same entity maps to the same token across files and lines, so you can still correlate events without exposing PII.</p>
+      <div class="pseudo-grid">
+        <div>
+          <div class="codeblock"><span class="comment"># input</span>
+user alice@example.com ip 192.168.1.10
+user alice@example.com ip 10.0.0.5
+
+<span class="comment"># output (--pseudonymize)</span>
+user <span class="tok">EMAIL_a1b2c3d4</span> ip <span class="tok">IP_e5f6a7b8</span>
+user <span class="tok">EMAIL_a1b2c3d4</span> ip <span class="tok">IP_c9d0e1f2</span></div>
+          <p class="detector-note">Tokens are FNV-1a 64-bit, salted (default salt <code>log-scrub</code>, override with <code>--salt</code>). Same entity → same token within a run.</p>
+        </div>
+        <div>
+          <div class="callout">
+            <strong>Honest caveat.</strong> Pseudonyms are pseudonymous, not anonymized. Low-entropy inputs (e.g. phone numbers) can be re-identified by brute force. Use allowlists, review output before sharing, and do not treat this as anonymization.
+          </div>
+          <div style="margin-top:18px;">
+            <h3 style="font-family:var(--serif);">When to use which</h3>
+            <ul style="color:var(--ink-soft); font-size:.93rem;">
+              <li><strong>Redact (default)</strong> — sharing externally, maximum safety, loses correlation.</li>
+              <li><strong>Pseudo</strong> — internal debugging, support triage, need to follow one user across lines.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Usage -->
+  <section id="usage" style="background: var(--paper-2); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);">
+    <div class="container">
+      <div class="eyebrow-sm">CLI</div>
+      <h2 class="section-title">Usage.</h2>
+      <p class="section-sub">Single file, directory, stdin pipe. Stdlib-only binary.</p>
+      <div class="tabs">
+        <div class="tablist" role="tablist">
+          <button class="tab" role="tab" aria-selected="true">Single file</button>
+          <button class="tab" role="tab" aria-selected="false">Directory in-place</button>
+          <button class="tab" role="tab" aria-selected="false">Stdin pipe</button>
+          <button class="tab" role="tab" aria-selected="false">CI / support bundle</button>
+        </div>
+        <div class="tabpanel active">
+          <div class="codeblock" id="code-single"># Print redacted to stdout
+log-scrub app.log
+
+# Write to a new file
+log-scrub app.log --output app.scrubbed.log
+
+# JSON report to stdout
+log-scrub app.log --json
+
+# Write report to file
+log-scrub app.log --report report.json
+
+# In place (creates .bak backup)
+log-scrub app.log --in-place</div>
+          <button class="copybtn" data-copy="#code-single" style="margin-top:10px;">Copy</button>
+        </div>
+        <div class="tabpanel">
+          <div class="codeblock" id="code-dir"># Recursive scrub into a new folder
+log-scrub ./logs --output ./scrubbed --report report.json
+
+# Overwrite in place (creates .bak per file)
+log-scrub ./logs --in-place
+
+# Skip files
+log-scrub ./logs --in-place --exclude "*.gz"          <button class="copybtn" data-copy="#code-dir" style="margin-top:10px;">Copy</button>
+        </div>
+        <div class="tabpanel">
+          <div class="codeblock" id="code-stdin">cat app.log | log-scrub -</div>
+          <button class="copybtn" data-copy="#code-stdin" style="margin-top:10px;">Copy</button>
+        </div>
+        <div class="tabpanel">
+          <div class="codeblock" id="code-ci"># Scrub a support bundle and emit a report
+log-scrub ./bundle --output ./bundle.scrubbed --report report.json
+
+# Allowlist trusted domains (one per line)
+log-scrub app.log --allow allow.txt --output app.scrubbed.log
+
+# Pseudonymize for correlatable triage
+log-scrub app.log --pseudonymize --salt team-42 --output app.pseudo.log</div>
+          <button class="copybtn" data-copy="#code-ci" style="margin-top:10px;">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="container">
+      <div class="eyebrow-sm">Comparison</div>
+      <h2 class="section-title">How it compares.</h2>
+      <p class="section-sub">General, knowledge-based comparison. Trade-offs are real; pick the tool that fits your constraints.</p>
+      <div class="compare">
+        <table>
+          <thead>
+            <tr><th>Dimension</th><th>log-scrub</th><th>Microsoft Presidio</th><th>Cloud DLP (Nightfall-style)</th><th>Manual find/replace</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Runtime</td><td><span class="badge badge-yes">single binary</span></td><td>Python + spaCy/NER</td><td>SaaS API</td><td>editor</td></tr>
+            <tr><td>Offline / no egress</td><td><span class="badge badge-yes">yes</span></td><td><span class="badge badge-yes">yes</span></td><td><span class="badge badge-no">no</span></td><td><span class="badge badge-yes">yes</span></td></tr>
+            <tr><td>Detection approach</td><td>regex patterns</td><td>NER + regex</td><td>ML + policy</td><td>human</td></tr>
+            <tr><td>Entity coverage</td><td><span class="badge badge-partial">common PII/secrets</span></td><td><span class="badge badge-yes">broad</span></td><td><span class="badge badge-yes">broad + policy</span></td><td><span class="badge badge-partial">whatever you remember</span></td></tr>
+            <tr><td>Audit report</td><td><span class="badge badge-yes">JSON counts</span></td><td><span class="badge badge-partial">configurable</span></td><td><span class="badge badge-yes">rich</span></td><td><span class="badge badge-no">none</span></td></tr>
+            <tr><td>Cost</td><td><span class="badge badge-yes">free OSS</span></td><td><span class="badge badge-yes">free OSS</span></td><td><span class="badge badge-no">per-scan billing</span></td><td><span class="badge badge-yes">free</span></td></tr>
+            <tr><td>Setup friction</td><td><span class="badge badge-yes">low</span></td><td><span class="badge badge-partial">medium</span></td><td><span class="badge badge-partial">account + API</span></td><td><span class="badge badge-yes">low</span></td></tr>
+            <tr><td>False positives</td><td><span class="badge badge-partial">possible (loose phone)</span></td><td><span class="badge badge-partial">possible</span></td><td><span class="badge badge-partial">tuned by vendor</span></td><td><span class="badge badge-partial">inconsistent</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="compare-note">This comparison is based on publicly documented characteristics and general knowledge; it is not a benchmark. Presidio and cloud DLP are strong tools — log-scrub's wedge is speed, simplicity and zero egress for ad-hoc log scrubbing.</p>
+    </div>
+  </section>
+
+  <section id="pricing" style="background: var(--paper-2); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);">
+    <div class="container">
+      <div class="eyebrow-sm">Pricing</div>
+      <h2 class="section-title">Free core. Pro is planned, not shipped.</h2>
+      <p class="section-sub">The CLI and detectors are open source (MIT OR Apache-2.0). A paid Pro tier is an idea on the roadmap, not a product yet.</p>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <span class="tag">Available now</span>
+          <h3>OSS core</h3>
+          <div class="price">Free</div>
+          <small>MIT OR Apache-2.0</small>
+          <ul>
+            <li>CLI + all detectors</li>
+            <li>Redact and pseudonymize modes</li>
+            <li>Allowlists and excludes</li>
+            <li>JSON report</li>
+            <li>Single static binary</li>
+          </ul>
+        </div>
+        <div class="price-card featured">
+          <span class="tag">Coming soon</span>
+          <h3>Pro (waitlist)</h3>
+          <div class="price">TBD</div>
+          <small>not available yet</small>
+          <ul>
+            <li>Archive/bundle handling (.zip/.tar.gz)</li>
+            <li>Custom detector rules</li>
+            <li>SARIF/CSV reports</li>
+            <li>Policy packs (GDPR/KVKK/PCI)</li>
+            <li>Signed audit logs, team config sync</li>
+          </ul>
+          <form class="waitlist">
+            <input type="email" placeholder="you@example.com" aria-label="Email for waitlist">
+            <button type="submit">Join waitlist</button>
+          </form>
+          <div class="waitlist-msg"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="container">
+      <div class="eyebrow-sm">FAQ</div>
+      <h2 class="section-title">Questions.</h2>
+      <div class="faq">
+        <details><summary>Does it send data anywhere?</summary><p>No. It runs entirely offline as a single binary. No network calls, no telemetry, no account.</p></details>
+        <details><summary>Is it a DLP suite?</summary><p>No. It is a heuristic, pattern-based redactor for logs and support bundles. It is not a substitute for a full DLP review or legal compliance process.</p></details>
+        <details><summary>Will it catch every secret?</summary><p>No. Regex-only detection misses novel secret formats and can produce false positives (phone detection is loose and may match long numeric identifiers). Use allowlists and review output.</p></details>
+        <details><summary>Does it handle .zip or .tar bundles?</summary><p>Not in the current MVP. Binary files are skipped. Archive handling is a planned Pro feature.</p></details>
+        <details><summary>Are pseudonyms safe to share?</summary><p>Pseudonyms are pseudonymous, not anonymized. Low-entropy inputs such as phone numbers can be re-identified by brute force. Review before sharing.</p></details>
+        <details><summary>What platforms?</summary><p>Rust builds on Linux, macOS and Windows. Prebuilt binaries via GitHub Releases are planned; build with cargo build --release today.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: var(--paper-2); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);">
+    <div class="container">
+      <div class="eyebrow-sm">Limitations</div>
+      <h2 class="section-title">Honest limits.</h2>
+      <ul style="color:var(--ink-soft); max-width:70ch;">
+        <li>Heuristic detectors; false positives and false negatives possible.</li>
+        <li>Phone detection is loose and may match long numeric identifiers.</li>
+        <li>No decryption or archive handling; binary files are skipped.</li>
+        <li>Does not handle compressed bundles (.zip/.tar) in MVP.</li>
+        <li>No context-aware partial redaction; whole token is replaced.</li>
+        <li>Pseudonyms are not anonymization for low-entropy data.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-grid">
+    <div>log-scrub — local-first privacy redactor for logs and support bundles. MIT OR Apache-2.0.</div>
+    <div><a href="#top">Back to top</a></div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
