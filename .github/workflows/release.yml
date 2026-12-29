@@ -41,7 +41,7 @@ jobs:
           Copy-Item target/${{ matrix.target }}/release/log-scrub.exe dist/
           Copy-Item README.md,LICENSE,CHANGELOG.md dist/
           Compress-Archive -Path dist/* -DestinationPath dist/${{ matrix.name }}.zip -Force
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/${{ matrix.name }}.zip
         env:
