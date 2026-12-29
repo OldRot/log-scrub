@@ -1,2 +1,4 @@
 /target
 *.log-scrub.bak
+# Generated evaluation corpus (regenerate with: python eval/gen_corpus.py)
+eval/corpus.jsonl
