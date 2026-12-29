@@ -1,0 +1,84 @@
+# log-scrub
+
+Local-first, deterministic privacy redactor for logs and support bundles.
+
+`log-scrub` scans text files for common PII and secret patterns and replaces them with typed placeholders like `[REDACTED_EMAIL]`. It runs entirely offline as a single binary, preserves line structure, skips binary files, and emits a JSON report of what was redacted.
+
+## Why
+
+Developers and support teams routinely share logs with vendors, consultants, and auditors. Those logs leak emails, IPs, phone numbers, credit-card numbers, API tokens, AWS keys, and JWTs. Enterprise DLP tools are heavy and cloud-based; manual find/replace is error-prone. `log-scrub` is a single offline binary with deterministic, format-preserving redaction and a machine-readable report.
+
+## Build
+
+```sh
+cargo build --release
+# binary: target/release/log-scrub (or log-scrub.exe on Windows)
+```
+
+## Usage
+
+```sh
+# Print redacted content to stdout
+log-scrub app.log
+
+# In place (creates .bak backup)
+log-scrub app.log --in-place
+
+# Write to a new file
+log-scrub app.log --output app.scrubbed.log
+
+# JSON report to stdout
+log-scrub app.log --json
+
+# Write report to file
+log-scrub app.log --report report.json
+
+# Directory mode (recursive)
+log-scrub ./logs --output ./scrubbed --report report.json
+log-scrub ./logs --in-place
+```
+
+Stdin is supported: `cat app.log | log-scrub -`.
+
+## Detectors
+
+- Email
+- IPv4 and IPv6 (common forms incl. compressed)
+- MAC addresses
+- Phone numbers (loose)
+- Credit-card-like numbers (Luhn-validated)
+- AWS access keys (`AKIA...`)
+- Token-like secrets (`ghp_`, `sk-`, `sk_live_`, `rk_`, `rk_live_`, `pk_`, `xoxb-`, `xoxp-`, `github_pat_`, Google API keys `AIza...`, Stripe keys, Slack tokens, PEM private key blocks, bearer tokens, long token runs)
+- JWTs
+
+Replacements use typed placeholders by default: `[REDACTED_EMAIL]`, `[REDACTED_IP]`, `[REDACTED_MAC]`, `[REDACTED_PHONE]`, `[REDACTED_CC]`, `[REDACTED_AWS_KEY]`, `[REDACTED_TOKEN]`, `[REDACTED_JWT]`.
+
+## Modes
+
+- Default: typed placeholders (backward compatible).
+- `--pseudonymize` / `--mode pseudo`: stable pseudonyms like `EMAIL_a1b2c3d4` (FNV-1a 64-bit, salted) so entities stay correlatable across files without exposing PII. Same entity -> same token within a run.
+
+Caveat: pseudonyms are pseudonymous, not anonymized. Low-entropy inputs (e.g. phone numbers) can be re-identified by brute force. Use allowlists and review before sharing.
+
+## Flags
+
+- `--allow <file>`: allowlist literal values or domain suffixes (one per line) to leave unredacted.
+- `--exclude <glob>`: skip files matching glob.
+- `--salt <str>`: salt for pseudonymization (default `log-scrub`).
+- `--mode redact|pseudo`.
+
+## Report
+
+JSON report includes files scanned, files changed, lines changed, and counts by category (plus per-file breakdown).
+
+## Limitations
+
+- Heuristic detectors; false positives/negatives possible. Not a substitute for a full DLP review.
+- Phone detection is loose and may match long numeric identifiers.
+- No decryption or archive handling; binary files are skipped.
+- Does not handle compressed bundles (.zip/.tar) in MVP.
+- No context-aware partial redaction (whole token replaced).
+
+## License
+
+MIT OR Apache-2.0
