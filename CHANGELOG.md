@@ -4,7 +4,7 @@
 
 - Added reproducible labeled evaluation harness under `eval/` (generator + runner).
 - Fixed phone detector: trailing whitespace over-consumption, parentheses handling, SHA/timestamp/card-fragment false positives.
-- Improved detection quality metrics on synthetic corpus: 100% exact-match for 94 labeled cases (54 TP / 40 HN).
+- Improved detection quality on synthetic corpus: TP exact-match 54/54 (100.0%), HN exact-match 40/40 (100.0%), 0 false-positive lines (before: 30/35 TP, 16/19 HN, 3 FP lines).
 - Tests: 23 passing.
 
 ## 0.2.1

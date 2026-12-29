@@ -291,6 +291,7 @@ log-scrub app.log --pseudonymize --salt team-42 --output app.pseudo.log</div>
         <details><summary>Does it send data anywhere?</summary><p>No. It runs entirely offline as a single binary. No network calls, no telemetry, no account.</p></details>
         <details><summary>Is it a DLP suite?</summary><p>No. It is a heuristic, pattern-based redactor for logs and support bundles. It is not a substitute for a full DLP review or legal compliance process.</p></details>
         <details><summary>Will it catch every secret?</summary><p>No. Regex-only detection misses novel secret formats and can produce false positives (phone detection is loose and may match long numeric identifiers). Use allowlists and review output.</p></details>
+        <details><summary>How well does detection perform?</summary><p>Measured on our 94-case synthetic labeled suite: 54/54 true-positive entities redacted exactly, 40/40 hard negatives left untouched, 0 false-positive lines. The corpus is synthetic and not a guarantee on real-world logs. See docs/DEGERLENDIRME.md.</p></details>
         <details><summary>Does it handle .zip or .tar bundles?</summary><p>Not in the current MVP. Binary files are skipped. Archive handling is a planned Pro feature.</p></details>
         <details><summary>Are pseudonyms safe to share?</summary><p>Pseudonyms are pseudonymous, not anonymized. Low-entropy inputs such as phone numbers can be re-identified by brute force. Review before sharing.</p></details>
         <details><summary>What platforms?</summary><p>Rust builds on Linux, macOS and Windows. Prebuilt binaries via GitHub Releases are planned; build with cargo build --release today.</p></details>
@@ -316,7 +317,7 @@ log-scrub app.log --pseudonymize --salt team-42 --output app.pseudo.log</div>
 
 <footer>
   <div class="container footer-grid">
-    <div>log-scrub v0.2.1 — local-first privacy redactor for logs and support bundles. MIT.</div>
+    <div>log-scrub v0.3.0 - local-first privacy redactor for logs and support bundles. MIT.</div>
     <div><a href="#top">Back to top</a></div>
   </div>
 </footer>
