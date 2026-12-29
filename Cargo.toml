@@ -1,6 +1,6 @@
 [package]
 name = "log-scrub"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 description = "Local-first, deterministic privacy redactor for logs and support bundles"
 license = "MIT"

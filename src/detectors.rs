@@ -528,9 +528,16 @@ impl Redactor {
         let mut count=0; let mut i=0; let mut last=0;
         while i < n {
             if chars[i].is_ascii_digit() || chars[i]=='+' {
-                let start=i;
+                let mut start=i;
+                if start>0 && chars[start-1]=='(' && (start==1 || !chars[start-2].is_ascii_digit()) {
+                    start -= 1;
+                }
                 let mut pos=i;
                 while pos < n && phone_chars(chars[pos]) { pos+=1; }
+                if pos < n && chars[pos]==')' && (pos+1>=n || !chars[pos+1].is_ascii_digit()) {
+                    pos += 1;
+                }
+                while pos>start && chars[pos-1]==' ' { pos -= 1; }
                 let digits = chars[start..pos].iter().filter(|c| c.is_ascii_digit()).count();
                 if pos>start && digits>=7 && digits<=15 {
                     let prev_ok = start==0 || !chars[start-1].is_ascii_digit();
@@ -548,8 +555,13 @@ impl Redactor {
                         let uuid_hyphen_start = start>=2 && chars[start-1]=='-' && chars[start-2].is_ascii_hexdigit();
                         let uuid_hyphen_end = pos+1<n && chars[pos]=='-' && chars[pos+1].is_ascii_hexdigit();
                         let ident_adjacent_end = pos < n && chars[pos].is_ascii_digit();
+                        let alnum_adjacent_end = pos < n && chars[pos].is_ascii_alphanumeric();
                         let time_adjacent = pos < n && chars[pos]=='T' && pos+1<n && chars[pos+1].is_ascii_digit();
-                        if !card_like && !date_like && !uuid_adjacent && !uuid_hyphen_start && !uuid_hyphen_end && !ident_adjacent_end && !time_adjacent && !self.allowed(&cand) && !self.allowed(&norm) {
+                        let colon_before = start > 0 && chars[start-1] == ':';
+                        // card-fragment guard: skip if an adjacent 4-digit group suggests credit card context
+                        let card_frag_before = start>4 && chars[start-1]==' ' && chars[start-2].is_ascii_digit() && chars[start-3].is_ascii_digit() && chars[start-4].is_ascii_digit() && chars[start-5].is_ascii_digit();
+                        let card_frag_after = pos+5<n && chars[pos]==' ' && chars[pos+1].is_ascii_digit() && chars[pos+2].is_ascii_digit() && chars[pos+3].is_ascii_digit() && chars[pos+4].is_ascii_digit();
+                        if !card_like && !date_like && !uuid_adjacent && !uuid_hyphen_start && !uuid_hyphen_end && !ident_adjacent_end && !alnum_adjacent_end && !time_adjacent && !colon_before && !card_frag_before && !card_frag_after && !self.allowed(&cand) && !self.allowed(&norm) {
                             out.push_str(&s[byte_off[last]..byte_off[start]]);
                             let tok = self.placeholder("PHONE", &norm);
                             out.push_str(&tok);
@@ -635,6 +647,31 @@ mod tests {
         let (r2,c2) = redact(&r1);
         assert_eq!(c2.total(), 0);
         assert_eq!(r1, r2);
+    }
+    #[test]
+    fn phone_trailing_space() {
+        let (r,_) = redact("call +90 555 123 4567 now");
+        assert_eq!(r, "call [REDACTED_PHONE] now");
+    }
+    #[test]
+    fn phone_parens() {
+        let (r,_) = redact("tr (0532) 123-4567");
+        assert_eq!(r, "tr [REDACTED_PHONE]");
+    }
+    #[test]
+    fn phone_no_sha() {
+        let (r,_) = redact("sha 0123456789abcdef0123456789abcdef01234567");
+        assert!(!r.contains("[REDACTED_PHONE]"));
+    }
+    #[test]
+    fn phone_no_timestamp() {
+        let (r,_) = redact("ts 2026-12-29T23:59:59.123+03:00");
+        assert!(!r.contains("[REDACTED_PHONE]"));
+    }
+    #[test]
+    fn phone_no_card_fragment() {
+        let (r,_) = redact("invalid card 4111 1111 1111 1112");
+        assert!(!r.contains("[REDACTED_PHONE]"));
     }
 }
 
