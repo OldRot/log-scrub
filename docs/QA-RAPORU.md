@@ -50,5 +50,3 @@
 
 ## Commit
 See git log.
-PYEOF
-Write-Host done
